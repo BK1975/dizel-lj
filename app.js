@@ -275,7 +275,7 @@ function chart() {
   const step = Math.max(10, Math.ceil((hi2 - lo2) / 4 / 10) * 10);
   let g = '';
   for (let v = Math.ceil(lo2 / step) * step; v <= hi2; v += step) g += `<line x1="${L0}" x2="${W - R0}" y1="${y(v)}" y2="${y(v)}" stroke="var(--rule)"/><text x="${L0 - 6}" y="${y(v) + 4}" text-anchor="end" font-size="11" fill="var(--mute)">${eur(v / 1000, 2)}</text>`;
-  for (let i = n - 1; i >= 0; i -= 14) { const d = days[i].split('-'); g += `<text x="${x(i)}" y="${H - 6}" text-anchor="middle" font-size="11" fill="var(--mute)">${+d[2]}. ${+d[1]}.</text>`; }
+  for (let i = n - 1; i >= 0; i -= 14) { const d = days[i].split('-'); g += `<text x="${x(i)}" y="${H - 6}" text-anchor="${i === n - 1 ? 'end' : 'middle'}" font-size="11" fill="var(--mute)">${+d[2]}. ${+d[1]}.</text>`; }
   const di = days.indexOf(DEREG);
   if (di > 0) g += `<line x1="${x(di)}" x2="${x(di)}" y1="${T0}" y2="${H - B0}" stroke="var(--mute)" stroke-dasharray="3 3"/><text x="${x(di) - 4}" y="${T0 + 10}" text-anchor="end" font-size="11" fill="var(--mute)">konec regulacije</text>`;
   g += `<path d="${path(med)}" fill="none" stroke="var(--mute)" stroke-width="2"/>`;
