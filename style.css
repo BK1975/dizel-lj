@@ -83,6 +83,7 @@ li.sel .more{display:block}
 .tag.c{background:var(--teal);color:var(--bg)}.tag.d{border:1px solid var(--dear);color:var(--dear)}
 .drop{color:var(--teal);font-weight:600}
 
+footer .madeby{display:block;width:220px;height:auto;background:#fff;border-radius:8px;padding:6px 10px;margin:0 0 12px}
 footer{border-top:1px solid var(--rule);padding:16px 0 calc(28px + env(safe-area-inset-bottom));font-size:13px;color:var(--mute)}
 
 .leaflet-container{font:inherit;background:var(--panel)}
