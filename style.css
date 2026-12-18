@@ -12,6 +12,8 @@ a{color:var(--teal)}
 
 .bar{position:sticky;top:0;z-index:1000;background:#0b5d63;color:#fff;padding-top:env(safe-area-inset-top)}
 .barin{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:56px}
+.brandrow{display:flex;align-items:center;gap:10px}
+.logo{width:38px;height:38px;border-radius:10px;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.35)}
 .brand{display:flex;flex-direction:column;line-height:1.2}
 .brand b{font:700 19px/1.1 Georgia,"Libre Caslon Text",serif}
 .brand span{font-size:12px;opacity:.85}
