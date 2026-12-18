@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Dizel LJ</title>
+<meta name="description" content="Cene dizla na bencinskih servisih v ljubljanski regiji: zemljevid, najcenejše postaje v bližini, zgodovina cen in priljubljene postaje.">
+<meta name="theme-color" content="#0b5d63">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dizel LJ">
+<link rel="stylesheet" href="vendor/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script>try{const t=localStorage.getItem('dizel-theme');if(t)document.documentElement.dataset.theme=t;if(localStorage.getItem('dizel-car')==='1')document.documentElement.classList.add('car')}catch(e){}</script>
+</head>
+<body>
+<header class="bar">
+  <div class="wrap barin">
+    <div class="brand"><b>Dizel LJ</b><span id="status">Nalagam cene …</span></div>
+    <nav>
+      <button id="locate" type="button" title="Uporabi mojo lokacijo"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="8" fill="none"/></svg><span>Lokacija</span></button>
+      <button id="carbtn" type="button" aria-pressed="false" title="Način za avto"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16h14l-1.5-6.5a2 2 0 0 0-2-1.5h-7a2 2 0 0 0-2 1.5z"/><circle cx="8" cy="17" r="1.6"/><circle cx="16" cy="17" r="1.6"/></svg><span>Avto</span></button>
+      <button id="themebtn" type="button" title="Svetlo ali temno"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span id="themelbl">Tema</span></button>
+    </nav>
+  </div>
+</header>
+
+<div class="wrap">
+  <div id="alerts"></div>
+
+  <section id="carview" aria-label="Najbližje ugodne postaje">
+    <p class="carhead" id="carhead"></p>
+    <ol id="carlist"></ol>
+  </section>
+
+  <section id="top">
+    <h1 id="h1">Kje je dizel najcenejši</h1>
+    <div class="figs" id="figs"></div>
+  </section>
+
+  <div class="ctl">
+    <label>Izhodišče<select id="origin"></select></label>
+    <label>Polmer<select id="radius"><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option><option value="30">30 km</option><option value="45">45 km</option></select></label>
+    <label>Razvrsti<select id="sort"><option value="p">po ceni</option><option value="d">po razdalji</option></select></label>
+    <label>Natočim litrov<input id="litres" type="number" min="1" max="200" value="50" inputmode="numeric"></label>
+    <label class="grow">Iskanje<input id="q" type="search" placeholder="ime ali naslov"></label>
+    <label class="chk"><input id="noac" type="checkbox"> Skrij avtocestne servise</label>
+  </div>
+  <div class="chips" id="chips" aria-label="Ponudnik"></div>
+
+  <main>
+    <div id="mapcol">
+      <div id="map" aria-label="Zemljevid postaj"></div>
+      <div class="legend"><span><i class="dot cheap"></i>pod mediano</span><span><i class="dot reg"></i>enako mediani</span><span><i class="dot dear"></i>nad mediano</span><span><i class="dot ring"></i>avtocesta</span><span><i class="dot fav"></i>priljubljena</span></div>
+      <section class="hist">
+        <h2 id="histh">Gibanje cene dizla</h2>
+        <svg id="chart" role="img" aria-label="Graf cene dizla po dnevih"></svg>
+        <p class="hint" id="histnote">Nalagam zgodovino …</p>
+      </section>
+    </div>
+    <section>
+      <p id="count"></p>
+      <ol id="list"></ol>
+    </section>
+  </main>
+</div>
+
+<footer><div class="wrap">
+  Cene: <a href="https://goriva.si/">goriva.si</a>, prek javne kopije <a href="https://github.com/stefanb/goriva-data">stefanb/goriva-data</a>, ki se osveži vsako uro. Zemljevid © <a href="https://www.openstreetmap.org/copyright">sodelavci OpenStreetMap</a>. Razdalje so zračne. Cene na prodajnem mestu se lahko razlikujejo.
+</div></footer>
+
+<script src="vendor/leaflet.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
