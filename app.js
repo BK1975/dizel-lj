@@ -24,6 +24,7 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;',
 const eur = (v, d = 3) => v.toLocaleString('sl-SI', {minimumFractionDigits: d, maximumFractionDigits: d});
 const km = (a, b, c, d) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 12742 * Math.asin(Math.sqrt(x)); };
 const median = a => { const v = a.filter(x => x != null).sort((x, y) => x - y), n = v.length; return n ? (n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2) : null; };
+const norm = t => String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 const cnt = c => c % 1 ? 'centa' : c === 1 ? 'cent' : c === 2 ? 'centa' : c < 5 ? 'cente' : 'centov';
 const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const when = ts => { const d = new Date(ts), t = d.toLocaleTimeString('sl-SI', {hour: '2-digit', minute: '2-digit'}).replace(':', '.'); return ymd(d) === ymd(new Date()) ? `danes ob ${t}` : `${d.getDate()}. ${d.getMonth() + 1}. ob ${t}`; };
@@ -167,12 +168,12 @@ function locate(auto) {
 // ---------- izris ----------
 const tier = p => MED == null ? 'reg' : p < MED - 0.0005 ? 'cheap' : p > MED + 0.0005 ? 'dear' : 'reg';
 function compute() {
-  const [, la, lo] = origin(), q = st.q.trim().toLowerCase();
+  const [, la, lo] = origin(), q = norm(st.q.trim());
   const all = DATA.stations.map(s => Object.assign({}, s, {d: km(la, lo, s.la, s.lo)})).filter(s => s.d <= st.r);
   MED = median(all.filter(s => !s.m).map(s => s.p)) ?? median(all.map(s => s.p));
   all.forEach(s => s.t = tier(s.p));
   rows = all.filter(s => (!st.noac || !s.m) && (!st.br.length || st.br.includes(s.b)) && (!st.onlyFav || favs.has(s.id)) &&
-    (!q || (s.n + ' ' + s.a + ' ' + s.z).toLowerCase().includes(q)))
+    (!q || norm(s.n + ' ' + s.b + ' ' + s.a + ' ' + s.z + ' ' + (ZIP[s.z] || '')).includes(q)))
     .sort((a, b) => st.sort === 'd' ? a.d - b.d : a.p - b.p || a.d - b.d);
   return all;
 }
@@ -223,7 +224,7 @@ function carview(all) {
 }
 
 // zemljevid
-let map, layer, ring, me;
+let map, layer, ring, me, markers = {};
 function initMap() {
   if (!window.L) { $('map').innerHTML = '<p class="hint" style="padding:12px">Zemljevida ni bilo mogoče naložiti.</p>'; return; }
   map = L.map('map', {zoomControl: true}).setView(CENTER, 11);
@@ -234,7 +235,7 @@ function drawMap() {
   if (!map) return;
   const col = {cheap: cssColor('--teal'), reg: cssColor('--mute'), dear: cssColor('--dear')}, gold = cssColor('--gold'), bg = cssColor('--bg');
   const [name, la, lo] = origin();
-  layer.clearLayers();
+  layer.clearLayers(); markers = {};
   ring = L.circle([la, lo], {radius: st.r * 1000, color: col.reg, weight: 1, fill: false, dashArray: '4 4', interactive: false}).addTo(layer);
   L.circleMarker([la, lo], {radius: 7, color: bg, weight: 3, fillColor: cssColor('--ink'), fillOpacity: 1, interactive: false}).bindTooltip(name).addTo(layer);
   const order = rows.slice().sort((a, b) => (a.t === 'cheap') - (b.t === 'cheap') || favs.has(a.id) - favs.has(b.id));
@@ -246,7 +247,7 @@ function drawMap() {
       fillColor: s.m ? bg : col[s.t], fillOpacity: 1
     }).addTo(layer);
     m.bindPopup(`<b>${eur(s.p)} €/l</b><br>${esc(s.n)}<br>${esc(s.a)} · ${eur(s.d, 1)} km<br><a href="${nav(s)}" target="_blank" rel="noopener">Navigacija</a>`);
-    m.on('click', () => pick(s.id, true, false));
+    m.on('click', () => pick(s.id, true, false)); markers[s.id] = m;
   }
   const key = `${la},${lo},${st.r}`;
   if (key !== lastFit) { lastFit = key; map.fitBounds(ring.getBounds(), {padding: [10, 10]}); }
@@ -316,7 +317,58 @@ $('radius').addEventListener('change', e => { st.r = +e.target.value; render(); 
 $('sort').addEventListener('change', e => { st.sort = e.target.value; render(); });
 $('litres').addEventListener('input', e => { const v = +e.target.value; if (v > 0) { st.l = Math.min(v, 500); render(); } });
 $('noac').addEventListener('change', e => { st.noac = e.target.checked; render(); });
-$('q').addEventListener('input', e => { st.q = e.target.value; render(); });
+$('q').addEventListener('input', e => { st.q = e.target.value; render(); suggest(); });
+
+// ---------- predlogi pri iskanju: po 3 znakih vse postaje v regiji, ne glede na polmer in filtre ----------
+// Poštne številke v regiji -> kraj, da najde tudi po imenu kraja.
+const ZIP = {'1000': 'Ljubljana', '1210': 'Ljubljana Šentvid', '1211': 'Ljubljana Šmartno', '1231': 'Ljubljana Črnuče', '1260': 'Ljubljana Polje', '1261': 'Ljubljana Dobrunje',
+  '1215': 'Medvode', '1217': 'Vodice', '1218': 'Komenda', '1230': 'Domžale', '1233': 'Dob', '1234': 'Mengeš', '1235': 'Radomlje', '1236': 'Trzin', '1240': 'Kamnik', '1241': 'Kamnik',
+  '1251': 'Moravče', '1252': 'Vače', '1262': 'Dol pri Ljubljani', '1270': 'Litija', '1275': 'Šmartno pri Litiji', '1290': 'Grosuplje', '1291': 'Škofljica', '1292': 'Ig',
+  '1293': 'Šmarje - Sap', '1295': 'Ivančna Gorica', '1301': 'Krka', '1310': 'Ribnica', '1351': 'Brezovica', '1352': 'Preserje', '1353': 'Borovnica', '1354': 'Horjul',
+  '1355': 'Polhov Gradec', '1356': 'Dobrova', '1360': 'Vrhnika', '1370': 'Logatec', '1380': 'Cerknica', '1381': 'Rakek', '4000': 'Kranj', '4220': 'Škofja Loka', '4208': 'Šenčur', '4209': 'Žabnica', '4211': 'Mavčiče', '4212': 'Visoko', '1410': 'Zagorje ob Savi', '1420': 'Trbovlje', '1330': 'Kočevje'};
+let acItems = [], acIdx = -1;
+function suggest() {
+  const raw = $('q').value.trim(), q = norm(raw), box = $('ac');
+  if (q.length < 3 || !DATA) { closeAc(); return; }
+  const [, la, lo] = origin(), words = q.split(/\s+/);
+  acItems = DATA.stations.map(s => {
+    const hay = norm(`${s.n} ${s.b} ${s.a} ${s.z} ${ZIP[s.z] || ''}`);
+    if (!words.every(w => hay.includes(w))) return null;
+    const nm = norm(s.n), score = nm.startsWith(q) || nm.includes(' ' + words[0]) ? 0 : norm(ZIP[s.z] || '').startsWith(words[0]) ? 1 : norm(s.a).startsWith(q) ? 2 : 3;
+    return Object.assign({}, s, {d: km(la, lo, s.la, s.lo), score});
+  }).filter(Boolean).sort((a, b) => a.score - b.score || a.d - b.d).slice(0, 8);
+  const hl = t => { let h = esc(t); for (const w of words) { const i = norm(t).indexOf(w); if (i >= 0) { const part = t.slice(i, i + w.length); h = h.replace(esc(part), `<mark>${esc(part)}</mark>`); } } return h; };
+  box.innerHTML = acItems.length ? acItems.map((s, i) => `<li role="option" id="ac${i}" data-i="${i}" class="${tier(s.p)}" aria-selected="false"><span class="an">${hl(s.n)}</span><span class="ap">${eur(s.p)}</span><span class="aa">${esc(s.b)} · ${hl(s.a)}${s.z ? ', ' + esc(s.z) + ' ' + esc(ZIP[s.z] || '') : ''} · ${eur(s.d, 1)} km</span></li>`).join('')
+    : '<li class="none">Ni postaje s tem imenom ali naslovom v regiji.</li>';
+  acIdx = -1; box.hidden = false; $('q').setAttribute('aria-expanded', 'true');
+}
+function closeAc() { $('ac').hidden = true; $('q').setAttribute('aria-expanded', 'false'); $('q').removeAttribute('aria-activedescendant'); acIdx = -1; }
+function acMove(d) {
+  if ($('ac').hidden || !acItems.length) return;
+  acIdx = (acIdx + d + acItems.length) % acItems.length;
+  [...$('ac').children].forEach((li, i) => li.setAttribute('aria-selected', i === acIdx));
+  $('q').setAttribute('aria-activedescendant', 'ac' + acIdx);
+  $('ac' + acIdx).scrollIntoView({block: 'nearest'});
+}
+function choose(s) {
+  closeAc(); $('q').value = ''; st.q = ''; st.br = []; st.onlyFav = false;
+  if (s.m) st.noac = false;
+  const R = [3, 5, 10, 15, 20, 30, 45];
+  if (s.d > st.r) st.r = R.find(r => r >= s.d) || 45;
+  st.sel = s.id; syncCtl(); render();
+  document.querySelector(`li.st[data-id="${s.id}"]`)?.scrollIntoView({block: 'center', behavior: 'auto'});
+  if (map && markers[s.id]) { map.setView([s.la, s.lo], Math.max(map.getZoom(), 14)); markers[s.id].openPopup(); }
+}
+$('q').addEventListener('keydown', e => {
+  if (e.key === 'ArrowDown') { e.preventDefault(); acMove(1); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); acMove(-1); }
+  else if (e.key === 'Enter' && acIdx >= 0) { e.preventDefault(); choose(acItems[acIdx]); }
+  else if (e.key === 'Escape') closeAc();
+});
+$('q').addEventListener('focus', suggest);
+$('ac').addEventListener('mousedown', e => e.preventDefault());
+$('ac').addEventListener('click', e => { const li = e.target.closest('li[data-i]'); if (li) choose(acItems[+li.dataset.i]); });
+document.addEventListener('click', e => { if (!e.target.closest('.acwrap')) closeAc(); });
 $('chips').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.f) st.onlyFav = !st.onlyFav;

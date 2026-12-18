@@ -45,7 +45,7 @@
     <label>Polmer<select id="radius"><option value="3">3 km</option><option value="5">5 km</option><option value="10">10 km</option><option value="15">15 km</option><option value="20">20 km</option><option value="30">30 km</option><option value="45">45 km</option></select></label>
     <label>Razvrsti<select id="sort"><option value="p">po ceni</option><option value="d">po razdalji</option></select></label>
     <label>Natočim litrov<input id="litres" type="number" min="1" max="200" value="50" inputmode="numeric"></label>
-    <label class="grow">Iskanje<input id="q" type="search" placeholder="ime ali naslov"></label>
+    <div class="grow acwrap"><label for="q">Iskanje</label><input id="q" type="search" placeholder="postaja, ulica ali kraj" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ac"><ul id="ac" role="listbox" hidden></ul></div>
     <label class="chk"><input id="noac" type="checkbox"> Skrij avtocestne servise</label>
   </div>
   <div class="chips" id="chips" aria-label="Ponudnik"></div>
